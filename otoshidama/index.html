@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お年玉ルーレット</title>
+  <meta name="description" content="1,000円〜1万円が当たる和モダンお年玉ルーレット。1万円当選時は☆大当たり☆！" />
+  <meta property="og:title" content="お年玉ルーレット" />
+  <meta property="og:description" content="1,000円〜1万円が当たるお年玉ルーレット！袋に封緘される演出を楽しもう。" />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@700&family=M+PLUS+Rounded+1c:wght@700;900&family=Noto+Sans+JP:wght@500;700;900&family=Noto+Serif+JP:wght@700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --bg-paper: #faf6ee;
+      --ink-sumi: #221d1c;
+      --crimson: #b81d24;
+      --crimson-deep: #8c1218;
+      --gold: #d4af37;
+      --gold-bright: #f4d675;
+      --stroke-light-red: #e57373;
+      --offwhite-text: #faf6ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(184, 29, 36, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(212, 175, 55, 0.14), transparent 50%),
+        var(--bg-paper);
+      color: var(--ink-sumi);
+      font-family: "Noto Sans JP", sans-serif;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    header {
+      width: 100%;
+      text-align: center;
+      border-bottom: 2px solid rgba(184, 29, 36, 0.25);
+      padding-bottom: 14px;
+    }
+
+    .kicker {
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 4px 0 0;
+      font-family: "Noto Serif JP", serif;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 900;
+      color: var(--ink-sumi);
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(330px, 84vw);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      z-index: 10;
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 34px solid var(--crimson);
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+    }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 7px var(--gold),
+        0 0 0 11px var(--crimson-deep),
+        0 14px 30px rgba(34, 29, 28, 0.25);
+      transition: transform 4.2s cubic-bezier(0.14, 0.82, 0.2, 1);
+    }
+
+    .center-cap {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold));
+      border: 3px solid var(--crimson-deep);
+      color: var(--ink-sumi);
+      font-family: "Noto Serif JP", serif;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+    }
+
+    .spin-btn {
+      width: 100%;
+      max-width: 320px;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
+      color: #fff;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(140, 18, 24, 0.3);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* 結果ポップアップ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 14, 14, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-paper);
+      border: 3px solid var(--gold);
+      border-radius: 20px;
+      padding: 28px 20px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.35s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.84); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* 袋上部スペース（ど真ん中）のメッセージ */
+    .keep-message {
+      margin: 0 auto 12px;
+      text-align: center;
+      font-family: "BIZ UDPGothic", "M PLUS Rounded 1c", sans-serif;
+      font-weight: 700;
+      font-size: clamp(20px, 5.4vw, 25px);
+      line-height: 1.3;
+      color: var(--offwhite-text);
+      -webkit-text-stroke: 1.2px var(--stroke-light-red);
+      paint-order: stroke fill;
+      text-shadow: none;
+      background: transparent;
+    }
+
+    .big-win-banner {
+      display: none;
+      margin: 0 auto 10px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b81d24, #d4af37, #b81d24);
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+    }
+
+    .big-win-banner.active {
+      display: inline-block;
+    }
+
+    .envelope {
+      position: relative;
+      width: 240px;
+      height: 156px;
+      margin: 6px auto 18px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #cf232b, var(--crimson-deep));
+      border: 2px solid var(--gold);
+      overflow: hidden;
+      box-shadow: 0 12px 24px rgba(140, 18, 24, 0.35);
+      transition: transform 0.4s ease;
+    }
+
+    .envelope.mega {
+      transform: scale(1.08);
+      box-shadow: 0 16px 34px rgba(212, 175, 55, 0.55);
+    }
+
+    .bill {
+      position: absolute;
+      left: 50%;
+      top: -90px;
+      transform: translateX(-50%);
+      width: 196px;
+      height: 92px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f7ebd0, #e4cfa3);
+      border: 2px solid #9c7a2c;
+      display: grid;
+      place-items: center;
+      font-family: "Noto Serif JP", serif;
+      font-weight: 900;
+      font-size: 26px;
+      color: #2d2a29;
+      opacity: 0;
+      transition: top 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .envelope.sealed .bill {
+      top: 32px;
+      opacity: 1;
+    }
+
+    .flap {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 82px;
+      background: linear-gradient(180deg, #a6161d, #820f15);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transform: rotateX(180deg);
+      transition: transform 0.55s ease 0.55s;
+      border-bottom: 1px solid rgba(244, 214, 117, 0.5);
+    }
+
+    .envelope.sealed .flap {
+      transform: rotateX(0deg);
+    }
+
+    .seal {
+      position: absolute;
+      left: 50%;
+      top: 64px;
+      transform: translate(-50%, -50%) scale(0);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--gold-bright), #b6891d);
+      border: 2px solid #fff3c4;
+      color: var(--crimson-deep);
+      font-weight: 900;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s;
+    }
+
+    .envelope.sealed .seal {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .result-amount {
+      font-family: "Noto Serif JP", serif;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--crimson);
+      margin: 4px 0 14px;
+    }
+
+    .close-btn {
+      padding: 11px 28px;
+      border: 2px solid var(--crimson);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--crimson);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="kicker">NEW YEAR ROULETTE</div>
+      <h1>お年玉ルーレット</h1>
+    </header>
+
+    <div class="wheel-stage">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" width="600" height="600"></canvas>
+      <button class="center-cap" id="capBtn" type="button">回す</button>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" type="button">お年玉を引く</button>
+  </main>
+
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <p class="keep-message" id="keepMsg">大切につかってね</p>
+      <div class="big-win-banner" id="megaBanner">☆大当たり☆</div>
+
+      <div class="envelope" id="envelope">
+        <div class="bill" id="billText">¥10,000</div>
+        <div class="flap"></div>
+        <div class="seal">寿</div>
+      </div>
+
+      <div class="result-amount" id="resultText">10,000円</div>
+      <button class="close-btn" id="closeBtn" type="button">もう一度引く</button>
+    </div>
+  </div>
+
+  <script>
+    const PRIZES = [
+      { label: "1,000円", bill: "¥1,000", color: "#f6ecd6", text: "#2d2a29", mega: false },
+      { label: "2,000円", bill: "¥2,000", color: "#b81d24", text: "#fff8eb", mega: false },
+      { label: "3,000円", bill: "¥3,000", color: "#f6ecd6", text: "#2d2a29", mega: false },
+      { label: "5,000円", bill: "¥5,000", color: "#8c1218", text: "#fff8eb", mega: false },
+      { label: "10,000円", bill: "¥10,000", color: "#d4af37", text: "#221d1c", mega: true },
+      { label: "1,000円", bill: "¥1,000", color: "#9e1920", text: "#fff8eb", mega: false }
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const capBtn = document.getElementById("capBtn");
+    const modal = document.getElementById("modal");
+    const envelope = document.getElementById("envelope");
+    const billText = document.getElementById("billText");
+    const resultText = document.getElementById("resultText");
+    const megaBanner = document.getElementById("megaBanner");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const count = PRIZES.length;
+    const arc = (Math.PI * 2) / count;
+    let currentRotation = 0;
+    let spinning = false;
+
+    function drawWheel() {
+      const r = canvas.width / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      PRIZES.forEach((prize, i) => {
+        const start = i * arc - Math.PI / 2;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(r, r);
+        ctx.arc(r, r, r - 6, start, end);
+        ctx.closePath();
+        ctx.fillStyle = prize.color;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#f4d675";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(r, r);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = prize.text;
+        ctx.font = '900 34px "Noto Serif JP", serif';
+        ctx.fillText(prize.label, r - 28, 12);
+        ctx.restore();
+      });
+    }
+
+    function spin() {
+      if (spinning) return;
+      spinning = true;
+      spinBtn.disabled = true;
+      capBtn.disabled = true;
+
+      const index = Math.floor(Math.random() * count);
+      const prize = PRIZES[index];
+      const sliceDeg = 360 / count;
+      const targetCenter = index * sliceDeg + sliceDeg / 2;
+      const extraTurns = 360 * 6;
+      const normalizedCurrent = ((currentRotation % 360) + 360) % 360;
+      const desiredMod = (360 - targetCenter) % 360;
+      const delta = ((desiredMod - normalizedCurrent) + 360) % 360;
+
+      currentRotation += extraTurns + delta;
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        billText.textContent = prize.bill;
+        resultText.textContent = prize.label;
+        megaBanner.classList.toggle("active", prize.mega);
+        envelope.classList.toggle("mega", prize.mega);
+        envelope.classList.remove("sealed");
+
+        modal.classList.add("open");
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            envelope.classList.add("sealed");
+          });
+        });
+
+        spinning = false;
+        spinBtn.disabled = false;
+        capBtn.disabled = false;
+      }, 4350);
+    }
+
+    spinBtn.addEventListener("click", spin);
+    capBtn.addEventListener("click", spin);
+    closeBtn.addEventListener("click", () => {
+      modal.classList.remove("open");
+      envelope.classList.remove("sealed", "mega");
+    });
+
+    drawWheel();
+  </script>
+</body>
+</html>
